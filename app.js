@@ -83,7 +83,7 @@ async function ecranCauta(par) {
   if (ref) {
     const vers = await q('SELECT vers, text FROM biblia WHERE trad = ? AND carte = ? AND cap = ? AND vers BETWEEN ? AND ? ORDER BY vers',
       [trad(), ref.c, ref.cap, ref.v1, Math.min(ref.v2, 999)]);
-    html += `<div class="card"><h1>${esc(numeRef(ref))}</h1><div class="versete">${vers.map((v) => `<p class="v"><sup>${v.vers}</sup>${esc(v.text)}</p>`).join('') || '<p class="hint">Traducerea aleasă nu are acest text.</p>'}</div>
+    html += `<div class="card"><h1>${esc(numeRef(ref))}</h1><div class="versete notranslate">${vers.map((v) => `<p class="v"><sup>${v.vers}</sup>${esc(v.text)}</p>`).join('') || '<p class="hint">Traducerea aleasă nu are acest text.</p>'}</div>
       <a class="btn sec" href="#biblia/${ref.c}/${ref.cap}">Tot capitolul</a></div>`;
     const a = ref.cap * 1000 + ref.v1, b = ref.cap * 1000 + Math.min(ref.v2, 999);
     // ca în panou: întâi pasajele DESPRE text (titlul secțiunii), apoi cele care îl citează; cele mai înguste întâi
@@ -137,13 +137,15 @@ async function ecranPasaj(id, par) {
     <div class="cap"><a href="#carte/${p.carte}">${esc(p.titlu)}</a> · ${esc(p.autor || '')}</div>
     <h1>${esc(p.sectiune || '')}</h1>
     <div class="text" id="text">${subliniaza(paragrafe(p.text), cuv)}</div>
-    <div class="rand">${ant ? `<a class="btn sec" href="#p/${ant.id}${qq}">‹ Înainte</a>` : ''}${urm ? `<a class="btn sec" href="#p/${urm.id}${qq}">După ›</a>` : ''}</div>
-    <p class="hint">Pasajul ${p.id}</p></div>
-    <div class="card"><h2 style="margin-top:0">Notiță</h2>
+    <div class="rand notranslate">${ant ? `<a class="btn sec" href="#p/${ant.id}${qq}">‹ Înainte</a>` : ''}${urm ? `<a class="btn sec" href="#p/${urm.id}${qq}">După ›</a>` : ''}
+      <button class="btn sec${paginaTradusa() ? ' activ' : ''}" id="tradu" title="Traduce pagina în română cu Google Translate (cere internet); a doua apăsare revine la original">${paginaTradusa() ? 'Original' : 'Traducere'}</button></div>
+    <p class="hint notranslate">Pasajul ${p.id}</p></div>
+    <div class="card notranslate"><h2 style="margin-top:0">Notiță</h2>
       ${note.map((n) => `${n.citat ? `<div class="citat">${esc(n.citat)}</div>` : ''}<p>${esc(n.text)}</p><p class="hint">${new Date(n.timp).toLocaleString('ro')}</p>`).join('')}
       <div id="citat-ales" class="citat" style="display:none"></div>
       <textarea id="nota" placeholder="Ce reții din pasaj. Selectează un rând din text ca să-l pui ca citat."></textarea>
       <div class="rand"><button class="btn" id="salveaza">Salvează notița</button></div></div>`;
+  $('#tradu').onclick = traduPagina;
   let citat = '';
   document.onselectionchange = () => {
     const s = window.getSelection();
@@ -159,6 +161,45 @@ async function ecranPasaj(id, par) {
     ecranPasaj(id, par);
   };
   window.scrollTo(0, 0);
+}
+
+// ---------- „Traducere”: ca în Cititorul de pe Mac, toată pagina în română cu Google Translate; încă o apăsare = originalul ----------
+let tradusRO = false;   // starea butonului (clasa translated-ltr rămâne pe <html> și după revenirea la original)
+const paginaTradusa = () => tradusRO;
+function traduPagina() {
+  const b = $('#tradu');
+  const seteaza = (spre) => {
+    const c = document.querySelector('select.goog-te-combo');
+    if (!c) return false;
+    c.value = spre; c.dispatchEvent(new Event('change')); tradusRO = spre === 'ro';
+    if ($('#tradu')) { $('#tradu').textContent = spre === 'ro' ? 'Original' : 'Traducere'; $('#tradu').classList.toggle('activ', spre === 'ro'); }
+    return true;
+  };
+  const spre = paginaTradusa() ? 'en' : 'ro';
+  if (spre === 'en') { location.reload(); return; }   // originalul: pagina reîncărcată (din memorie, merge și fără internet)
+  if (seteaza('ro')) return;
+  if (!navigator.onLine) { alert('Traducerea cere internet.'); return; }
+  b.disabled = true; b.textContent = 'Se traduce…';
+  const gata = () => {
+    let n = 0;
+    const t = setInterval(() => {
+      if (seteaza('ro') || ++n > 60) { clearInterval(t); if ($('#tradu')) $('#tradu').disabled = false; if (n > 60 && $('#tradu')) $('#tradu').textContent = 'Traducere'; }
+    }, 150);
+  };
+  if (window.google && google.translate && google.translate.TranslateElement) { window.tradGoogleGata(); return gata(); }
+  window.tradGoogleGata = () => {
+    if (!document.getElementById('tradu-gazda')) {
+      const g = document.createElement('div'); g.id = 'tradu-gazda';
+      g.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
+      document.body.append(g);
+    }
+    new google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'ro,en', autoDisplay: false }, 'tradu-gazda');
+  };
+  const sc = document.createElement('script');
+  sc.src = 'https://translate.google.com/translate_a/element.js?cb=tradGoogleGata';
+  sc.onload = gata;
+  sc.onerror = () => { b.disabled = false; b.textContent = 'Traducere'; alert('Nu pot încărca Google Translate (fără internet?).'); };
+  document.head.append(sc);
 }
 
 async function ecranCarte(id) {
@@ -192,7 +233,7 @@ async function ecranBiblia(c, cap) {
       <select class="mare" id="b-cap">${Array.from({ length: nrCap }, (_, i) => `<option${i + 1 === cap ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
       <select class="mare" id="b-trad">${BIB.traduceri.map((t) => `<option value="${t.cod}"${t.cod === trad() ? ' selected' : ''}>${esc(t.nume)}</option>`).join('')}</select></div>
     <h1>${esc(BIB.carti[c]?.ro || '')} ${cap}</h1>
-    <div class="versete">${vers.map((v) => `<p class="v"><sup>${v.vers}</sup>${esc(v.text)}</p>`).join('') || '<p class="hint">Fără text în traducerea aleasă.</p>'}</div>
+    <div class="versete notranslate">${vers.map((v) => `<p class="v"><sup>${v.vers}</sup>${esc(v.text)}</p>`).join('') || '<p class="hint">Fără text în traducerea aleasă.</p>'}</div>
     <div class="rand">${cap > 1 ? `<a class="btn sec" href="#biblia/${c}/${cap - 1}">‹ ${cap - 1}</a>` : ''}${cap < nrCap ? `<a class="btn sec" href="#biblia/${c}/${cap + 1}">${cap + 1} ›</a>` : ''}
       <a class="btn sec" href="#cauta?q=${encodeURIComponent(BIB.carti[c]?.ro + ' ' + cap)}">Ce spun cărțile</a></div></div>`;
   $('#b-carte').onchange = (e) => (location.hash = `#biblia/${e.target.value}/1`);

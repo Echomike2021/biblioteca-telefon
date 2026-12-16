@@ -38,4 +38,8 @@ select.mare { font-size: 16px; padding: 8px; border-radius: 10px; border: 1px so
 .lista a { display: flex; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--linie); color: inherit; text-decoration: none; }
 .lista a small { color: var(--slab); }
 .citat { border-left: 3px solid var(--accent); padding-left: 10px; margin: 6px 0; font-style: italic; }
+/* Google Translate: fără bara lui; pagina nu coboară */
+body { top: 0 !important; }
+.skiptranslate > iframe, .goog-te-banner-frame, #goog-gt-tt, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, .VIpgJd-ZVi9od-ORHb-OEVmcd { display: none !important; }
+.btn.activ { background: var(--accent); color: #fff; }
 .gol { text-align: center; color: var(--slab); padding: 40px 10px; }
