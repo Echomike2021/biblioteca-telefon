@@ -325,5 +325,11 @@ async function incarcaBiblia() {
 $('#f-cauta').onsubmit = (e) => { e.preventDefault(); $('#q').blur(); location.hash = '#cauta?q=' + encodeURIComponent($('#q').value.trim()); };
 $('#f-grup').onchange = $('#f-toate').onchange = () => { if (location.hash.startsWith('#cauta')) arata(); };
 window.addEventListener('hashchange', arata);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // o versiune nouă a paginii preia controlul: pagina se reîncarcă o dată, ca să se vadă îndată
+  const aveaControl = !!navigator.serviceWorker.controller;
+  let reincarcat = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (aveaControl && !reincarcat) { reincarcat = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+}
 incarcaBiblia().then(arata);
