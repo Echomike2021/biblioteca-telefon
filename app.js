@@ -126,7 +126,7 @@ function lista(rows, cuvinte, perCarte, frag) {
 }
 
 async function ecranPasaj(id, par) {
-  const [p] = await q('SELECT p.*, c.titlu, c.autor, c.grup FROM pasaje p JOIN carti c ON c.id = p.carte WHERE p.id = ?', [+id]);
+  const [p] = await q('SELECT p.*, c.titlu, c.autor, c.grup, c.limba FROM pasaje p JOIN carti c ON c.id = p.carte WHERE p.id = ?', [+id]);
   if (!p) { ecran.innerHTML = '<div class="gol">Pasajul nu e în set.</div>'; return; }
   const [ant] = await q('SELECT id FROM pasaje WHERE carte = ? AND nr < ? ORDER BY nr DESC LIMIT 1', [p.carte, p.nr]);
   const [urm] = await q('SELECT id FROM pasaje WHERE carte = ? AND nr > ? ORDER BY nr LIMIT 1', [p.carte, p.nr]);
@@ -135,7 +135,8 @@ async function ecranPasaj(id, par) {
   const qq = par.get('q') ? '?q=' + encodeURIComponent(par.get('q')) : '';
   ecran.innerHTML = `<div class="card cititor">
     <div class="cap-rand"><div class="cap"><a href="#carte/${p.carte}">${esc(p.titlu)}</a> · ${esc(p.autor || '')}</div>
-      <button class="btn sec mic notranslate${paginaTradusa() ? ' activ' : ''}" id="tradu" title="Traduce pagina în română cu Google Translate (cere internet); a doua apăsare revine la original">${paginaTradusa() ? 'Original' : 'Traducere'}</button></div>
+      <div class="butoane notranslate"><button class="btn sec mic" id="asculta" title="Citește pasajul cu voce tare (vocea telefonului)">🔊 Ascultă</button>
+      <button class="btn sec mic${paginaTradusa() ? ' activ' : ''}" id="tradu" title="Traduce pagina în română cu Google Translate (cere internet); a doua apăsare revine la original">${paginaTradusa() ? 'Original' : 'Traducere'}</button></div></div>
     <h1>${esc(p.sectiune || '')}</h1>
     <div class="text" id="text">${subliniaza(paragrafe(p.text), cuv)}</div>
     <div class="rand notranslate">${ant ? `<a class="btn sec" href="#p/${ant.id}${qq}">‹ Înainte</a>` : ''}${urm ? `<a class="btn sec" href="#p/${urm.id}${qq}">După ›</a>` : ''}</div>
@@ -146,6 +147,10 @@ async function ecranPasaj(id, par) {
       <textarea id="nota" placeholder="Ce reții din pasaj. Selectează un rând din text ca să-l pui ca citat."></textarea>
       <div class="rand"><button class="btn" id="salveaza">Salvează notița</button></div></div>`;
   $('#tradu').onclick = traduPagina;
+  // cititorul vocal: în română dacă pagina e tradusă sau cartea e românească, altfel în engleză
+  $('#asculta').onclick = () => asculta($('#asculta'), [$('#ecran h1'), ...document.querySelectorAll('#text p')], () => (paginaTradusa() || p.limba === 'ro' ? 'ro-RO' : 'en-US'));
+  const reveniRe = stocare.get('ultim-pasaj') === p.id ? stocare.get('ultim-scroll', 0) : 0;
+  stocare.set('ultim-pasaj', p.id); stocare.set('ultim-q', qq);
   let citat = '';
   document.onselectionchange = () => {
     const s = window.getSelection();
@@ -160,7 +165,7 @@ async function ecranPasaj(id, par) {
     stocare.set('notite', [{ pasaj: p.id, titlu: p.titlu, autor: p.autor, sectiune: p.sectiune, citat, text, timp: Date.now() }, ...stocare.get('notite', [])]);
     ecranPasaj(id, par);
   };
-  window.scrollTo(0, 0);
+  window.scrollTo(0, reveniRe);
 }
 
 // ---------- „Traducere”: ca în Cititorul de pe Mac, toată pagina în română cu Google Translate; încă o apăsare = originalul ----------
@@ -208,7 +213,7 @@ async function ecranCarte(id) {
   const sec = await q('SELECT id, sectiune FROM pasaje WHERE carte = ? ORDER BY nr', [+id]);
   const cuprins = [];
   for (const s of sec) if (!cuprins.length || cuprins[cuprins.length - 1].sectiune !== s.sectiune) cuprins.push(s);
-  ecran.innerHTML = `<div class="card"><h1>${esc(c.titlu)}</h1><p class="hint">${esc(c.autor || '')}${c.grup ? ' · ' + esc(c.grup) : ''} · ${sec.length} pasaje</p>
+  ecran.innerHTML = `<div class="rand"><a class="btn sec" href="#carti">‹ Toate cărțile</a></div><div class="card"><h1>${esc(c.titlu)}</h1><p class="hint">${esc(c.autor || '')}${c.grup ? ' · ' + esc(c.grup) : ''} · ${sec.length} pasaje</p>
     <div class="lista">${cuprins.slice(0, 800).map((s) => `<a href="#p/${s.id}">${esc(s.sectiune || 'fără titlu')}</a>`).join('')}</div></div>`;
 }
 
@@ -232,13 +237,15 @@ async function ecranBiblia(c, cap) {
     <div class="rand"><select class="mare" id="b-carte">${BIB.carti.map((b) => `<option value="${b.idx}"${b.idx === c ? ' selected' : ''}>${esc(b.ro)}</option>`).join('')}</select>
       <select class="mare" id="b-cap">${Array.from({ length: nrCap }, (_, i) => `<option${i + 1 === cap ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
       <select class="mare" id="b-trad">${BIB.traduceri.map((t) => `<option value="${t.cod}"${t.cod === trad() ? ' selected' : ''}>${esc(t.nume)}</option>`).join('')}</select></div>
-    <h1>${esc(BIB.carti[c]?.ro || '')} ${cap}</h1>
+    <div class="cap-rand"><h1>${esc(BIB.carti[c]?.ro || '')} ${cap}</h1><button class="btn sec mic" id="asculta">🔊 Ascultă</button></div>
     <div class="versete notranslate">${vers.map((v) => `<p class="v"><sup>${v.vers}</sup>${esc(v.text)}</p>`).join('') || '<p class="hint">Fără text în traducerea aleasă.</p>'}</div>
     <div class="rand">${cap > 1 ? `<a class="btn sec" href="#biblia/${c}/${cap - 1}">‹ ${cap - 1}</a>` : ''}${cap < nrCap ? `<a class="btn sec" href="#biblia/${c}/${cap + 1}">${cap + 1} ›</a>` : ''}
       <a class="btn sec" href="#cauta?q=${encodeURIComponent(BIB.carti[c]?.ro + ' ' + cap)}">Ce spun cărțile</a></div></div>`;
   $('#b-carte').onchange = (e) => (location.hash = `#biblia/${e.target.value}/1`);
   $('#b-cap').onchange = (e) => (location.hash = `#biblia/${c}/${e.target.value}`);
   $('#b-trad').onchange = (e) => { stocare.set('trad', e.target.value); ecranBiblia(c, cap); };
+  $('#asculta').onclick = () => asculta($('#asculta'), [...document.querySelectorAll('.versete .v')], () => (trad() === 'ro' ? 'ro-RO' : 'en-US'),
+    (p) => p.textContent.replace(/^\d+/, ''));
   window.scrollTo(0, 0);
 }
 
@@ -291,8 +298,14 @@ async function arata() {
   const [cale, query] = location.hash.slice(1).split('?');
   const par = new URLSearchParams(query || '');
   const [ce, a, b] = (cale || 'cauta').split('/');
-  const tab = { p: 'cauta', carte: 'carti' }[ce] || ce;
+  const tab = { p: 'carti', carte: 'carti' }[ce] || ce;
   document.querySelectorAll('#taburi a').forEach((x) => x.classList.toggle('activ', x.dataset.tab === tab));
+  opresteAudio();
+  if (ce === 'cauta' && par.get('q')) stocare.set('ultima-cautare', '#cauta?' + query);
+  // Carte: înapoi la pasajul unde ai rămas (din carte apeși încă o dată = toate cărțile); Caută: la ultima căutare
+  const ultim = stocare.get('ultim-pasaj');
+  $('#taburi a[data-tab="carti"]').href = tab === 'carti' || !ultim ? '#carti' : `#p/${ultim}${stocare.get('ultim-q', '')}`;
+  $('#taburi a[data-tab="cauta"]').href = tab === 'cauta' ? '#cauta' : stocare.get('ultima-cautare', '#cauta');
   $('#filtre').style.display = ce === 'cauta' ? '' : 'none';
   if (ce !== 'set' && ce !== 'notite' && !BIB.gata) { location.hash = '#set'; return; }
   try {
@@ -325,6 +338,56 @@ async function incarcaBiblia() {
 $('#f-cauta').onsubmit = (e) => { e.preventDefault(); $('#q').blur(); location.hash = '#cauta?q=' + encodeURIComponent($('#q').value.trim()); };
 $('#f-grup').onchange = $('#f-toate').onchange = () => { if (location.hash.startsWith('#cauta')) arata(); };
 window.addEventListener('hashchange', arata);
+// unde ai rămas în pasaj (ca tabul Carte să te aducă în același loc)
+let tScroll;
+window.addEventListener('scroll', () => { clearTimeout(tScroll); tScroll = setTimeout(() => { if (location.hash.startsWith('#p/')) stocare.set('ultim-scroll', Math.round(window.scrollY)); }, 250); }, { passive: true });
+
+// ---------- „Ascultă”: citirea cu voce tare (speechSynthesis, vocile telefonului; merge și fără internet) ----------
+let AUDIO = null;
+function opresteAudio() {
+  if (!AUDIO) return;
+  AUDIO.oprit = true; speechSynthesis.cancel();
+  document.querySelectorAll('.se-citeste').forEach((x) => x.classList.remove('se-citeste'));
+  if (AUDIO.buton) AUDIO.buton.textContent = '🔊 Ascultă';
+  AUDIO = null;
+}
+function bucati(text) {   // frazele, în bucăți de cel mult ~220 de caractere (iOS taie uneori textele lungi)
+  const fraze = text.replace(/\s+/g, ' ').trim().match(/[^.!?;:]+[.!?;:]*\s*/g) || [];
+  const out = [];
+  for (const f of fraze) {
+    if (out.length && (out[out.length - 1] + f).length < 220) out[out.length - 1] += f; else out.push(f);
+  }
+  return out.filter((x) => x.trim());
+}
+function asculta(buton, elemente, limba, textul = (e) => e.textContent) {
+  if (!('speechSynthesis' in window)) return alert('Browserul acesta nu poate citi cu voce.');
+  if (AUDIO) return opresteAudio();
+  const lb = limba();
+  const voci = speechSynthesis.getVoices();
+  const voce = voci.find((v) => v.lang.replace('_', '-') === lb && /premium|enhanced|natural/i.test(v.name)) ||
+    voci.find((v) => v.lang.replace('_', '-') === lb) || voci.find((v) => v.lang.startsWith(lb.slice(0, 2)));
+  const coada = [];
+  elemente.filter(Boolean).forEach((e) => bucati(textul(e)).forEach((t) => coada.push([e, t])));
+  if (!coada.length) return;
+  AUDIO = { buton, oprit: false };
+  buton.textContent = '■ Oprește';
+  const rate = stocare.get('viteza-voce', 1);
+  let i = 0;
+  const urmatoarea = () => {
+    if (!AUDIO || AUDIO.oprit) return;
+    if (i >= coada.length) return opresteAudio();
+    const [e, t] = coada[i++];
+    document.querySelectorAll('.se-citeste').forEach((x) => x !== e && x.classList.remove('se-citeste'));
+    if (!e.classList.contains('se-citeste')) { e.classList.add('se-citeste'); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lb; if (voce) u.voice = voce; u.rate = rate;
+    u.onend = urmatoarea; u.onerror = (ev) => { if (ev.error !== 'interrupted' && ev.error !== 'canceled') urmatoarea(); };
+    speechSynthesis.speak(u);
+  };
+  speechSynthesis.cancel();
+  urmatoarea();
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
 if ('serviceWorker' in navigator) {
   // o versiune nouă a paginii preia controlul: pagina se reîncarcă o dată, ca să se vadă îndată
   const aveaControl = !!navigator.serviceWorker.controller;

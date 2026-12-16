@@ -1,5 +1,5 @@
 // Pagina merge și fără internet: fișierele programului stau în memoria browserului (cărțile sunt în OPFS, nu aici).
-const VERSIUNE = 'v5';
+const VERSIUNE = 'v6';
 const FISIERE = ['./', 'index.html', 'app.js', 'db.js', 'stil.css', 'manifest.webmanifest', 'iconita-180.png', 'iconita-512.png',
   'sqlite/sqlite3.mjs', 'sqlite/sqlite3.wasm'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSIUNE).then((c) => c.addAll(FISIERE.map((f) => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));

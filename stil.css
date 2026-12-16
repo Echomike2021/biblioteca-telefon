@@ -47,3 +47,6 @@ body { top: 0 !important; }
 .cap-rand { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
 .cap-rand .cap { flex: 1; min-width: 0; }
 .btn.mic { padding: 6px 10px; font-size: 14px; flex: none; }
+.butoane { display: flex; gap: 6px; flex: none; }
+.se-citeste { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 6px; }
+.cap-rand h1 { margin: 0; }
