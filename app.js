@@ -134,11 +134,11 @@ async function ecranPasaj(id, par) {
   const note = stocare.get('notite', []).filter((n) => n.pasaj === p.id);
   const qq = par.get('q') ? '?q=' + encodeURIComponent(par.get('q')) : '';
   ecran.innerHTML = `<div class="card cititor">
-    <div class="cap"><a href="#carte/${p.carte}">${esc(p.titlu)}</a> · ${esc(p.autor || '')}</div>
+    <div class="cap-rand"><div class="cap"><a href="#carte/${p.carte}">${esc(p.titlu)}</a> · ${esc(p.autor || '')}</div>
+      <button class="btn sec mic notranslate${paginaTradusa() ? ' activ' : ''}" id="tradu" title="Traduce pagina în română cu Google Translate (cere internet); a doua apăsare revine la original">${paginaTradusa() ? 'Original' : 'Traducere'}</button></div>
     <h1>${esc(p.sectiune || '')}</h1>
     <div class="text" id="text">${subliniaza(paragrafe(p.text), cuv)}</div>
-    <div class="rand notranslate">${ant ? `<a class="btn sec" href="#p/${ant.id}${qq}">‹ Înainte</a>` : ''}${urm ? `<a class="btn sec" href="#p/${urm.id}${qq}">După ›</a>` : ''}
-      <button class="btn sec${paginaTradusa() ? ' activ' : ''}" id="tradu" title="Traduce pagina în română cu Google Translate (cere internet); a doua apăsare revine la original">${paginaTradusa() ? 'Original' : 'Traducere'}</button></div>
+    <div class="rand notranslate">${ant ? `<a class="btn sec" href="#p/${ant.id}${qq}">‹ Înainte</a>` : ''}${urm ? `<a class="btn sec" href="#p/${urm.id}${qq}">După ›</a>` : ''}</div>
     <p class="hint notranslate">Pasajul ${p.id}</p></div>
     <div class="card notranslate"><h2 style="margin-top:0">Notiță</h2>
       ${note.map((n) => `${n.citat ? `<div class="citat">${esc(n.citat)}</div>` : ''}<p>${esc(n.text)}</p><p class="hint">${new Date(n.timp).toLocaleString('ro')}</p>`).join('')}
