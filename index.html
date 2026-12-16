@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biblioteca</title>
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biblioteca">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconita-180.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <form id="f-cauta" role="search">
+    <input type="search" id="q" placeholder="Caută: cuvinte, „expresie” sau Ioan 3:16" autocomplete="off" enterkeyhint="search">
+  </form>
+  <div id="filtre" class="filtre">
+    <select id="f-grup" aria-label="Categoria"><option value="">toate categoriile</option></select>
+    <label class="chip"><input type="checkbox" id="f-toate"> toate cuvintele</label>
+  </div>
+</header>
+<main id="ecran"></main>
+<nav id="taburi">
+  <a href="#cauta" data-tab="cauta"><span>⌕</span>Caută</a>
+  <a href="#biblia" data-tab="biblia"><span>✝</span>Biblia</a>
+  <a href="#carti" data-tab="carti"><span>▤</span>Cărți</a>
+  <a href="#notite" data-tab="notite"><span>✎</span>Notițe</a>
+  <a href="#set" data-tab="set"><span>⚙</span>Set</a>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

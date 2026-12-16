@@ -1,0 +1,13 @@
+{
+  "name": "Biblioteca",
+  "short_name": "Biblioteca",
+  "start_url": "./#cauta",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#1f5fbf",
+  "icons": [
+    {"src": "iconita-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "iconita-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
